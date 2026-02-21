@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BBO BROADCAST ENGINE</title>
+    <meta name="description" content="BBO Broadcast Channel Content Generator">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#000000">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { theme: { extend: { colors: { 'bbo': '#FF1493', 'bbo-light': '#FF69B4' } } } }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: #000;
+            color: #fff;
+            overscroll-behavior: none;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .animate-slide-up {
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes pulse-glow {
+
+            0%,
+            100% {
+                box-shadow: 0 0 20px rgba(255, 20, 147, 0.3);
+            }
+
+            50% {
+                box-shadow: 0 0 40px rgba(255, 20, 147, 0.6);
+            }
+        }
+
+        .glow-pulse {
+            animation: pulse-glow 2s ease infinite;
+        }
+
+        .post-card {
+            transition: all 0.3s ease;
+        }
+
+        .post-card:active {
+            transform: scale(0.98);
+        }
+
+        .copied-flash {
+            animation: flash 0.5s ease;
+        }
+
+        @keyframes flash {
+            0% {
+                background: rgba(255, 20, 147, 0.3);
+            }
+
+            100% {
+                background: transparent;
+            }
+        }
+
+        .toast-container {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            z-index: 999;
+            transition: all 0.4s ease;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .toast-container.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .bottom-nav {
+            padding-bottom: max(12px, env(safe-area-inset-bottom));
+        }
+
+        .format-chip {
+            transition: all 0.2s ease;
+        }
+
+        .format-chip.active {
+            background: #FF1493;
+            border-color: #FF1493;
+            color: white;
+        }
+    </style>
+</head>
+
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- TOAST -->
+    <div class="toast-container" id="toast">
+        <div
+            class="bg-gray-900 border border-gray-700 rounded-xl px-5 py-3 text-sm font-semibold flex items-center gap-2 shadow-2xl">
+            <span id="toastIcon">📋</span>
+            <span id="toastMsg">Copied!</span>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+    <header
+        class="px-5 py-4 flex justify-between items-center bg-black/80 backdrop-blur-xl border-b border-white/5 z-30 sticky top-0">
+        <div>
+            <h1 class="text-xl font-black tracking-tight">BBO <span class="text-bbo">BROADCAST</span></h1>
+            <p class="text-[10px] text-gray-500 font-semibold tracking-widest uppercase" id="dayLabel">TODAY'S CONTENT
+            </p>
+        </div>
+        <div class="flex items-center gap-3">
+            <button onclick="openSettings()" class="p-2 rounded-full hover:bg-white/10 transition text-gray-400">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3" />
+                    <path
+                        d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN -->
+    <main class="flex-1 overflow-y-auto no-scrollbar pb-24">
+
+        <!-- FORMAT FILTER -->
+        <div class="px-5 pt-4 pb-2">
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                <button
+                    class="format-chip active shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-gray-800 text-gray-500"
+                    data-format="all" onclick="setFormat('all', this)">🎰 All</button>
+                <button
+                    class="format-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-gray-800 text-gray-500"
+                    data-format="2button" onclick="setFormat('2button', this)">⚔️ 2-Button</button>
+                <button
+                    class="format-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-gray-800 text-gray-500"
+                    data-format="court" onclick="setFormat('court', this)">⚖️ Court</button>
+                <button
+                    class="format-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-gray-800 text-gray-500"
+                    data-format="finish" onclick="setFormat('finish', this)">✍️ Finish</button>
+                <button
+                    class="format-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-gray-800 text-gray-500"
+                    data-format="quote" onclick="setFormat('quote', this)">💎 Quote</button>
+                <button
+                    class="format-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-gray-800 text-gray-500"
+                    data-format="dealbreaker" onclick="setFormat('dealbreaker', this)">🚩 Dealbreaker</button>
+            </div>
+        </div>
+
+        <!-- GENERATE BUTTON -->
+        <div class="px-5 pb-4">
+            <button id="generateBtn" onclick="generatePosts()"
+                class="glow-pulse w-full py-4 rounded-2xl bg-gradient-to-r from-bbo to-bbo-light hover:opacity-90 text-white font-black text-base transition shadow-lg shadow-pink-500/20 flex justify-center items-center gap-3 active:scale-[0.98]">
+                ⚡ GENERATE TODAY'S POSTS
+            </button>
+        </div>
+
+        <!-- POSTS CONTAINER -->
+        <div id="postsContainer" class="px-5 space-y-3">
+            <div class="text-center py-16 text-gray-600">
+                <p class="text-4xl mb-3">📡</p>
+                <p class="font-bold text-gray-500">Hit generate to get today's content</p>
+                <p class="text-xs mt-1 text-gray-700">Tap any post to copy it instantly</p>
+            </div>
+        </div>
+
+        <!-- SAVED POSTS TAB -->
+        <div id="savedTab" class="hidden px-5 space-y-3 pt-4">
+            <div id="savedContainer" class="space-y-3"></div>
+        </div>
+    </main>
+
+    <!-- BOTTOM NAV -->
+    <nav
+        class="bottom-nav fixed bottom-0 left-0 right-0 bg-black/90 backdrop-blur-xl border-t border-white/5 z-30 flex">
+        <button id="navGenerate" class="flex-1 flex flex-col items-center gap-1 py-3 text-bbo transition"
+            onclick="showTab('generate')">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span class="text-[10px] font-bold">GENERATE</span>
+        </button>
+        <button id="navSaved" class="flex-1 flex flex-col items-center gap-1 py-3 text-gray-600 transition"
+            onclick="showTab('saved')">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+            </svg>
+            <span class="text-[10px] font-bold">SAVED</span>
+        </button>
+        <button class="flex-1 flex flex-col items-center gap-1 py-3 text-gray-600 transition"
+            onclick="window.location.href='index.html'">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span class="text-[10px] font-bold">ROLODEX</span>
+        </button>
+    </nav>
+
+    <!-- LOADING -->
+    <div id="loadingState"
+        class="hidden fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center backdrop-blur-sm">
+        <div class="w-14 h-14 border-[3px] border-bbo border-t-transparent rounded-full animate-spin mb-4"></div>
+        <p class="text-bbo font-bold animate-pulse text-base tracking-wide">COOKING CONTENT...</p>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="settingsModal"
+        class="hidden fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-5 backdrop-blur-sm">
+        <div class="w-full max-w-sm bg-[#0D0D0D] rounded-2xl p-6 border border-gray-800 animate-slide-up">
+            <h3 class="text-lg font-bold mb-5">⚙️ Settings</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Gemini API
+                        Key</label>
+                    <input type="password" id="apiKeyInput"
+                        class="w-full bg-black border border-gray-800 rounded-xl p-3 text-white text-sm focus:outline-none focus:border-bbo transition"
+                        placeholder="Paste your API key...">
+                    <p class="text-[10px] text-gray-600 mt-1">Same key as your Rolodex. <a
+                            href="https://aistudio.google.com/apikey" target="_blank" class="text-bbo underline">Get one
+                            free</a></p>
+                </div>
+                <button onclick="saveSettings()"
+                    class="w-full py-3 bg-white text-black font-bold rounded-xl hover:bg-gray-200 transition text-sm">SAVE</button>
+                <button class="w-full py-2 text-gray-600 text-xs font-semibold"
+                    onclick="document.getElementById('settingsModal').classList.add('hidden')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var currentFormat = 'all';
+        var savedPosts = JSON.parse(localStorage.getItem('bbo_saved_posts') || '[]');
+
+        // Day labels
+        var days = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+        var formats = {
+            0: { name: 'Sunday Uplift', icon: '✨', desc: 'Quote + forced choice' },
+            1: { name: 'Monday 2-Button', icon: '⚔️', desc: '2-button poll' },
+            2: { name: 'Tuesday Court', icon: '⚖️', desc: 'BBO Court scenario' },
+            3: { name: 'Wednesday Fill', icon: '✍️', desc: 'Finish the line' },
+            4: { name: 'Thursday Spicy', icon: '🔥', desc: 'Dealbreaker polls' },
+            5: { name: 'Friday Mix', icon: '🎰', desc: 'Best-of mix' },
+            6: { name: 'Saturday Callback', icon: '🔁', desc: 'Callback + quote' }
+        };
+        var today = new Date().getDay();
+        document.getElementById('dayLabel').textContent = days[today] + ' — ' + formats[today].name + ' ' + formats[today].icon;
+
+        // INIT
+        (function () {
+            var key = localStorage.getItem('bbo_gemini_key');
+            if (key) document.getElementById('apiKeyInput').value = key;
+            if (!key) document.getElementById('settingsModal').classList.remove('hidden');
+        })();
+
+        function openSettings() { document.getElementById('settingsModal').classList.remove('hidden'); }
+        function saveSettings() {
+            var key = document.getElementById('apiKeyInput').value.trim();
+            if (!key) return toast('Enter an API key', true);
+            localStorage.setItem('bbo_gemini_key', key);
+            document.getElementById('settingsModal').classList.add('hidden');
+            toast('Key saved 💅');
+        }
+
+        function setFormat(fmt, el) {
+            currentFormat = fmt;
+            document.querySelectorAll('.format-chip').forEach(function (c) {
+                c.classList.remove('active', 'bg-bbo', 'border-bbo', 'text-white');
+                c.classList.add('border-gray-800', 'text-gray-500');
+            });
+            el.classList.add('active');
+        }
+
+        function showTab(tab) {
+            if (tab === 'generate') {
+                document.getElementById('postsContainer').parentElement.querySelector('#postsContainer').classList.remove('hidden');
+                document.getElementById('savedTab').classList.add('hidden');
+                document.getElementById('navGenerate').classList.replace('text-gray-600', 'text-bbo');
+                document.getElementById('navSaved').classList.replace('text-bbo', 'text-gray-600');
+            } else {
+                document.getElementById('postsContainer').classList.add('hidden');
+                document.getElementById('savedTab').classList.remove('hidden');
+                document.getElementById('navSaved').classList.replace('text-gray-600', 'text-bbo');
+                document.getElementById('navGenerate').classList.replace('text-bbo', 'text-gray-600');
+                renderSaved();
+            }
+        }
+
+        // GENERATE
+        async function generatePosts() {
+            var apiKey = localStorage.getItem('bbo_gemini_key');
+            if (!apiKey) return openSettings();
+
+            document.getElementById('loadingState').classList.remove('hidden');
+
+            var formatInstructions = '';
+            if (currentFormat === '2button' || currentFormat === 'all') {
+                formatInstructions += '\n\n2-BUTTON POLLS (generate 3): Simple A/B choice. Max 2 lines. Examples:\n"Which is worse? A) Dry replies B) Fast replies then disappear"\n"Bigger red flag? A) No friends at all B) Too many best friends of the opposite sex"\n"Be honest: A) You text back fast and pretend you don\'t B) You actually forget to reply"';
+            }
+            if (currentFormat === 'court' || currentFormat === 'all') {
+                formatInstructions += '\n\nBBO COURT (generate 1): Write a 3-5 sentence dating/relationship scenario. End with "GUILTY or NOT GUILTY?" Example:\n"BBO COURT ⚖️ She went through his phone. Found nothing. But he\'s mad she looked. She says trust goes both ways. He says privacy is non-negotiable. GUILTY or NOT GUILTY?"';
+            }
+            if (currentFormat === 'finish' || currentFormat === 'all') {
+                formatInstructions += '\n\nFINISH THE LINE (generate 2): One sentence with a blank. Examples:\n"I knew it was over when they ______"\n"A woman loses interest when a man ______"\n"The biggest red flag people ignore is ______"';
+            }
+            if (currentFormat === 'quote' || currentFormat === 'all') {
+                formatInstructions += '\n\nQUOTE WEAPONIZER (generate 2): A short powerful quote + a forced choice follow-up. Examples:\n"\'Consistency is louder than promises.\' — Which one you believe? A) Words B) Actions"\n"\'Access is earned, not given.\' — Pick one: A) Standards B) Loneliness"';
+            }
+            if (currentFormat === 'dealbreaker' || currentFormat === 'all') {
+                formatInstructions += '\n\nDEALBREAKER POLLS (generate 2): "Dealbreaker you won\'t admit:" + A/B options. Examples:\n"Dealbreaker you won\'t admit: A) Too friendly B) Too outside"\n"Would you take them serious if they… A) Still talk to ex B) Party every weekend"';
+            }
+
+            var prompt = 'You are the content engine for BBO (Bad Bitches Only), an urban lifestyle brand run by King Maker. You create broadcast channel posts for Instagram.\n\nRULES:\n- NEVER ask open-ended questions\n- ALWAYS give tap options (A/B, Yes/No, GUILTY/NOT GUILTY)\n- Tone: confident, urban, unapologetic, baddie energy, polarizing\n- Topics: dating, relationships, loyalty, self-worth, hustle, male vs female perspectives\n- Keep EVERY post under 3 lines MAX (broadcast = short and punchy)\n- Posts should trigger people to respond — make them NEED to pick a side\n- Do NOT include labels like "2-BUTTON:" or "QUOTE:" — just write the raw post text\n- Each post should be ready to COPY-PASTE directly into an Instagram broadcast channel\n- Generate FRESH content every time — never repeat obvious defaults\n\nToday is ' + days[today] + '.\n\nGenerate the following content:' + formatInstructions + '\n\nReturn each post separated by ===POST=== on its own line. No numbering, no labels, no markdown. Just the raw post text between separators. Start with ===POST=== before the first post.';
+
+            try {
+                var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + apiKey;
+                var resp = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        generationConfig: { temperature: 1.1 }
+                    })
+                });
+
+                if (!resp.ok) {
+                    var err = await resp.text();
+                    throw new Error('API ' + resp.status + ': ' + err.substring(0, 150));
+                }
+
+                var json = await resp.json();
+                var text = json.candidates[0].content.parts[0].text;
+                var posts = text.split('===POST===').map(function (p) { return p.trim(); }).filter(function (p) { return p.length > 5; });
+                renderPosts(posts);
+            } catch (err) {
+                console.error(err);
+                var msg = err.message || String(err);
+                if (msg.indexOf('API key') > -1 || msg.indexOf('403') > -1) msg = 'Invalid API key — tap ⚙️';
+                toast('❌ ' + msg.substring(0, 100), true);
+            }
+
+            document.getElementById('loadingState').classList.add('hidden');
+        }
+
+        function renderPosts(posts) {
+            var container = document.getElementById('postsContainer');
+            container.innerHTML = posts.map(function (post, i) {
+                var escaped = post.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+                return '<div class="post-card animate-slide-up bg-gray-900/60 border border-gray-800 rounded-xl p-4 space-y-3" style="animation-delay: ' + (i * 0.08) + 's">' +
+                    '<p class="text-sm text-white leading-relaxed font-medium">' + escaped + '</p>' +
+                    '<div class="flex gap-2 pt-1 border-t border-gray-800/50">' +
+                    '<button onclick="copyPost(this, ' + i + ')" class="flex-1 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-bold transition flex items-center justify-center gap-1">📋 COPY</button>' +
+                    '<button onclick="savePost(' + i + ')" class="py-2 px-3 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-bold transition">🔖</button>' +
+                    '<button onclick="regenPost(' + i + ')" class="py-2 px-3 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-bold transition">🔄</button>' +
+                    '</div>' +
+                    '</div>';
+            }).join('');
+
+            window._currentPosts = posts;
+        }
+
+        function copyPost(btn, index) {
+            var text = window._currentPosts[index];
+            navigator.clipboard.writeText(text).then(function () {
+                btn.innerHTML = '✅ COPIED';
+                btn.parentElement.parentElement.classList.add('copied-flash');
+                setTimeout(function () { btn.innerHTML = '📋 COPY'; }, 1500);
+                toast('Copied — paste into broadcast 📡');
+            });
+        }
+
+        function savePost(index) {
+            var post = window._currentPosts[index];
+            savedPosts.unshift({ text: post, date: new Date().toISOString() });
+            localStorage.setItem('bbo_saved_posts', JSON.stringify(savedPosts));
+            toast('Saved to vault 🔖');
+        }
+
+        async function regenPost(index) {
+            var apiKey = localStorage.getItem('bbo_gemini_key');
+            if (!apiKey) return openSettings();
+
+            var oldPost = window._currentPosts[index];
+            var prompt = 'You are the content engine for BBO (Bad Bitches Only). Generate ONE new broadcast channel post in a SIMILAR format to this one but with completely different content:\n\n"' + oldPost + '"\n\nRules: Keep it under 3 lines. Must have A/B choices, Yes/No, or a fill-in-the-blank. Tone: urban, confident, polarizing. Return ONLY the post text, nothing else.';
+
+            try {
+                var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + apiKey;
+                var resp = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 1.2 } })
+                });
+                var json = await resp.json();
+                var newPost = json.candidates[0].content.parts[0].text.trim();
+                window._currentPosts[index] = newPost;
+                renderPosts(window._currentPosts);
+                toast('Swapped! 🔄');
+            } catch (err) {
+                toast('Regen failed', true);
+            }
+        }
+
+        // SAVED TAB
+        function renderSaved() {
+            var container = document.getElementById('savedContainer');
+            if (savedPosts.length === 0) {
+                container.innerHTML = '<div class="text-center py-16 text-gray-600"><p class="text-3xl mb-3">🔖</p><p class="font-bold text-gray-500">No saved posts yet</p><p class="text-xs mt-1">Tap 🔖 on any generated post to save it</p></div>';
+                return;
+            }
+            container.innerHTML = savedPosts.map(function (p, i) {
+                var escaped = p.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+                var d = new Date(p.date);
+                var date = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                return '<div class="post-card bg-gray-900/60 border border-gray-800 rounded-xl p-4 space-y-3">' +
+                    '<p class="text-sm text-white leading-relaxed font-medium">' + escaped + '</p>' +
+                    '<div class="flex gap-2 pt-1 border-t border-gray-800/50 items-center">' +
+                    '<span class="text-[10px] text-gray-600 flex-1">' + date + '</span>' +
+                    '<button onclick="copySaved(' + i + ', this)" class="py-2 px-3 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-bold transition">📋 COPY</button>' +
+                    '<button onclick="deleteSaved(' + i + ')" class="py-2 px-3 rounded-lg bg-gray-800 hover:bg-gray-700 text-red-500/60 text-xs font-bold transition">🗑️</button>' +
+                    '</div>' +
+                    '</div>';
+            }).join('');
+        }
+
+        function copySaved(i, btn) {
+            navigator.clipboard.writeText(savedPosts[i].text);
+            btn.textContent = '✅';
+            setTimeout(function () { btn.textContent = '📋 COPY'; }, 1500);
+            toast('Copied 📋');
+        }
+
+        function deleteSaved(i) {
+            savedPosts.splice(i, 1);
+            localStorage.setItem('bbo_saved_posts', JSON.stringify(savedPosts));
+            renderSaved();
+            toast('Deleted');
+        }
+
+        // HELPERS
+        function toast(msg, isError) {
+            document.getElementById('toastIcon').textContent = isError ? '❌' : '📋';
+            document.getElementById('toastMsg').textContent = msg;
+            document.getElementById('toast').classList.add('show');
+            setTimeout(function () { document.getElementById('toast').classList.remove('show'); }, 2500);
+        }
+    </script>
+</body>
+
+</html>
